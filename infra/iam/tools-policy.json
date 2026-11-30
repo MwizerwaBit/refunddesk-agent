@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "ReadAndRefundSingleOrders", "Effect": "Allow", "Action": ["dynamodb:GetItem", "dynamodb:UpdateItem"],
+     "Resource": "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-orders"},
+    {"Sid": "OpenEscalationTickets", "Effect": "Allow", "Action": "dynamodb:PutItem",
+     "Resource": "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-escalations"},
+    {"Sid": "NeverListExportOrDelete", "Effect": "Deny",
+     "Action": ["dynamodb:Scan", "dynamodb:Query", "dynamodb:DeleteItem", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem",
+                "dynamodb:ExportTableToPointInTime", "dynamodb:PartiQL*", "dynamodb:DeleteTable", "dynamodb:UpdateTable"],
+     "Resource": ["arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-orders",
+                  "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-orders/*",
+                  "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-escalations",
+                  "arn:aws:dynamodb:${REGION}:${ACCOUNT_ID}:table/refunddesk-escalations/*"]}
+  ]
+}

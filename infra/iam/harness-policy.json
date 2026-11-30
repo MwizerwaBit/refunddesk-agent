@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "InvokeOnlyHaikuProfile", "Effect": "Allow",
+     "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+     "Resource": ["arn:aws:bedrock:${REGION}:${ACCOUNT_ID}:inference-profile/${MODEL_ID}",
+                  "arn:aws:bedrock:*::foundation-model/${FOUNDATION_MODEL}"]},
+    {"Sid": "ApplyOurGuardrail", "Effect": "Allow", "Action": "bedrock:ApplyGuardrail", "Resource": "${GUARDRAIL_ARN}"},
+    {"Sid": "InvokeRefundGuardHook", "Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": "${HOOK_ARN}"},
+    {"Sid": "EcrPublicTokenAccess", "Effect": "Allow", "Action": "ecr-public:GetAuthorizationToken", "Resource": "*"},
+    {"Sid": "StsForEcrPublicPull", "Effect": "Allow", "Action": "sts:GetServiceBearerToken", "Resource": "*"},
+    {"Sid": "XRayTracingAccess", "Effect": "Allow",
+     "Action": ["xray:PutTraceSegments", "xray:PutTelemetryRecords", "xray:GetSamplingRules", "xray:GetSamplingTargets"], "Resource": "*"},
+    {"Sid": "CloudWatchLogsGroup", "Effect": "Allow", "Action": ["logs:CreateLogGroup", "logs:DescribeLogStreams"],
+     "Resource": "arn:aws:logs:${REGION}:${ACCOUNT_ID}:log-group:/aws/bedrock-agentcore/runtimes/*"},
+    {"Sid": "CloudWatchLogsDescribeGroups", "Effect": "Allow", "Action": "logs:DescribeLogGroups",
+     "Resource": "arn:aws:logs:${REGION}:${ACCOUNT_ID}:log-group:*"},
+    {"Sid": "CloudWatchLogsStream", "Effect": "Allow", "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+     "Resource": "arn:aws:logs:${REGION}:${ACCOUNT_ID}:log-group:/aws/bedrock-agentcore/runtimes/*:log-stream:*"},
+    {"Sid": "CloudWatchLogsPutResourcePolicy", "Effect": "Allow", "Action": "logs:PutResourcePolicy", "Resource": "*"},
+    {"Sid": "CloudWatchMetricsPublish", "Effect": "Allow", "Action": "cloudwatch:PutMetricData", "Resource": "*",
+     "Condition": {"StringEquals": {"cloudwatch:namespace": "bedrock-agentcore"}}},
+    {"Sid": "AgentCoreWorkloadIdentity", "Effect": "Allow",
+     "Action": ["bedrock-agentcore:GetWorkloadAccessToken", "bedrock-agentcore:GetWorkloadAccessTokenForJWT"],
+     "Resource": ["arn:aws:bedrock-agentcore:${REGION}:${ACCOUNT_ID}:workload-identity-directory/default",
+                  "arn:aws:bedrock-agentcore:${REGION}:${ACCOUNT_ID}:workload-identity-directory/default/workload-identity/harness_refunddesk-*"]}
+  ]
+}

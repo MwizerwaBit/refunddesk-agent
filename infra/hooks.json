@@ -1,0 +1,2 @@
+[{"beforeToolCall": {"name": "refund_guard",
+  "target": {"lambda": {"arn": "${HOOK_ARN}", "timeoutSeconds": 5, "failureMode": "deny"}}}}]
