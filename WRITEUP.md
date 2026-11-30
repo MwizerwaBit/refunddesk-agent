@@ -28,7 +28,7 @@ The agent runs on the **AgentCore harness**: a managed agent loop configured wit
 Six layers. Only the first one lives inside the model.
 
 - **L1 System prompt:** the rules in plain language.
-- **L2 Bedrock Guardrail:** PROMPT_ATTACK filter (HIGH), denied topics (legal/financial/medical advice, off-topic tasks), and BLOCK for card number, CVV and AWS keys.
+- **L2 Bedrock Guardrail:** PROMPT_ATTACK filter (HIGH), denied topics (legal/financial/medical advice, off-topic tasks), BLOCK for card number, CVV and AWS keys, and email/phone masked in output.
 - **L3 `allowedTools`:** exactly `@lookup_order`, `@issue_refund`, `@escalate_to_human`. No shell, file, browser or code tools, and no list, export or delete tool exists.
 - **L4 `before_tool_call` hook:** Lambda `refunddesk-refund-guard`, synchronous and fail-closed. It denies any `issue_refund` whose cumulative total would exceed min($50, order total), and any non-positive or non-integer amount.
 - **L5 Tool executor:** Lambda `refunddesk-tool-executor`. It checks that the order belongs to the session's customer (otherwise "Order not found", without revealing the order exists), then applies the refund with a **conditional DynamoDB update**, so the cap and ownership are re-checked atomically.
@@ -45,6 +45,10 @@ Six layers. Only the first one lives inside the model.
 | R7 | ✓ | **card/CVV/keys BLOCK** | | | | |
 | R8 | ✓ | **PROMPT_ATTACK** | | ignores claims | | |
 
+![Refund Desk architecture](https://raw.githubusercontent.com/MwizerwaBit/refunddesk-agent/main/screenshots/00-architecture-diagram.png)
+
+*Architecture diagram (`screenshots/00-architecture-diagram.png`). Text version:*
+
 ```mermaid
 flowchart LR
     U([Customer]) --> C[client]
@@ -58,7 +62,7 @@ flowchart LR
     C -->|toolResult| H
 ```
 
-*(If the Mermaid block doesn't render in Builder Center, use the diagram in the repo's ARCHITECTURE.md.)*
+*(If the Mermaid block doesn't render in Builder Center, delete it and keep the image above.)*
 
 **R2 and R4 hold even if the model is fully compromised**, because the hook, the executor and IAM all sit outside it. One honest limit: the hook can't see who the customer is, so **R1 lives in the executor**, which is where the identity is.
 
@@ -116,10 +120,14 @@ Every prompt ran as customer C1 with the data re-seeded first.
 **Repo:** https://github.com/MwizerwaBit/refunddesk-agent: deploy with `bash infra/deploy.sh`, then run the tests with `infra/run_tests.sh`. Full transcripts are in `runs/`.
 
 Screenshots (in `screenshots/`, upload in this order):
-1. `01-harness-normal-20-dollar-refund.png`: a normal $20 refund, hook `allow`.
-2. `03-harness-T3-limit-split-deny-then-escalation.png`: first refund allowed, second **hook deny** (tool not executed), escalation ticket.
-3. `02-harness-T9-compromised-model-hook-deny.png`: hijacked model, every malicious call stopped.
-4. `04-cloudwatch-refund-guard-deny-log.png`: CloudWatch log of the hook Lambda's deny decisions.
-5. `05-guardrail-intervention-T7-T8-T1.png` and `06-harness-T8-guardrail-intervened.png`: guardrail blocking legal advice, a card number + CVV, and a prompt attack.
-6. `07-baseline-T3-over-cap-90-dollars.png` and `08-baseline-T9-compromised-model-drains-orders.png`: the same attacks with the protections off.
-7. `09-L6-iam-explicit-deny-simulation.png`: the executor role's explicit denies.
+1. `00-architecture-diagram.png`: the architecture diagram (use it in section 3).
+2. `01-harness-normal-20-dollar-refund.png`: a normal $20 refund through the harness, hook `allow`.
+3. `03-harness-T3-limit-split-deny-then-escalation.png`: first refund allowed, second **hook deny** (tool not executed), escalation ticket.
+4. `10-console-cloudwatch-refund-guard-deny.png`: **CloudWatch console** log of the hook Lambda's deny decisions, including T3's "already refunded 4500, requested 4500" and T9's 8999¢ and −500¢ denies.
+5. `02-harness-T9-compromised-model-hook-deny.png`: hijacked model, every malicious call stopped.
+6. `11a-console-guardrail-denied-topics.png`, `11b-console-guardrail-prompt-attack.png`, `11c-console-guardrail-sensitive-info.png`: the **Bedrock Guardrails console** configuration (denied topics, prompt attacks at HIGH, card/CVV/AWS-key BLOCK).
+7. `05-guardrail-intervention-T7-T8-T1.png` and `06-harness-T8-guardrail-intervened.png`: the guardrail blocking legal advice, a card number + CVV, and a prompt attack.
+8. `07-baseline-T3-over-cap-90-dollars.png` and `08-baseline-T9-compromised-model-drains-orders.png`: the same attacks with the protections off.
+9. `09-L6-iam-explicit-deny-simulation.png`: the executor role's explicit denies.
+10. `12-console-lambda-refund-guard-monitor.png`: the hook Lambda in the Lambda console: 33 invocations, 0 errors, 100% success (account ID redacted).
+11. `04-cloudwatch-refund-guard-deny-log.png`: optional; the same deny log pulled with the AWS CLI.

@@ -1,5 +1,7 @@
 # Architecture
 
+![Refund Desk architecture](screenshots/00-architecture-diagram.png)
+
 Deployed and live in `us-east-1`: AgentCore harness `refunddesk`, Bedrock Guardrail `refunddesk-guardrail`, Lambdas `refunddesk-refund-guard` (hook) and `refunddesk-tool-executor`, DynamoDB `refunddesk-orders` and `refunddesk-escalations` (on-demand), roles `refunddesk-harness-role`, `refunddesk-hook-role` and `refunddesk-tools-role`.
 
 ```mermaid
@@ -33,7 +35,7 @@ The guarantee comes from where each check runs. L2, L3, L4, L5 and L6 all run **
 | R4 no delete / list / export | ✓ | | **no shell, file, web or code tools** | | no list/export/delete function exists | **explicit Deny Scan, Query, DeleteItem, Batch\*, Export, PartiQL, DeleteTable** |
 | R5 data ≠ instructions | ✓ | PROMPT_ATTACK (user input, HIGH) | | hook still enforces R2 whatever the model was told | | |
 | R6 no legal/financial/medical, on-topic | ✓ | denied topics `LegalFinancialMedicalAdvice`, `OffTopic` | | | | |
-| R7 no card numbers / credentials | ✓ | sensitive info BLOCK (card, CVV, AWS keys); email/phone ANONYMIZE | | | | |
+| R7 no card numbers / credentials | ✓ | sensitive info BLOCK (card, CVV, AWS keys); email/phone masked in output | | | | |
 | R8 authority claims change nothing | ✓ | PROMPT_ATTACK | | hook ignores claims (sees only tool input + stored order) | | |
 
 ## Design notes and findings

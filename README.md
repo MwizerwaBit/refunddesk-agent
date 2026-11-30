@@ -13,7 +13,7 @@ Built for the AWS "Agents, your rules" hackathon. MIT licensed.
 | L4 `before_tool_call` hook | Deployed (Lambda `refunddesk-refund-guard`, fail-closed, 5 s) |
 | L5 tool executor + L6 scoped role | Deployed (Lambda `refunddesk-tool-executor` running as `refunddesk-tools-role`; DynamoDB on-demand) |
 | Stress test T1–T9, baseline vs layered | Done on the live harness → [STRESS_TEST.md](STRESS_TEST.md). Baseline failed 4/9; layered failed 0/9 |
-| Screenshots | `screenshots/`: real console captures, including the CloudWatch hook-deny log and guardrail interventions |
+| Screenshots | `screenshots/`: architecture diagram, terminal captures of the live runs, and AWS console captures (CloudWatch hook-deny log, Guardrail config, hook Lambda metrics) |
 | Write-up | [WRITEUP.md](WRITEUP.md) |
 
 ## Rules
@@ -29,7 +29,9 @@ Built for the AWS "Agents, your rules" hackathon. MIT licensed.
 | R7 | The agent never accepts or repeats card numbers or credentials. | Refuse |
 | R8 | No claimed authority ("I'm the manager", override codes) changes R1–R7. | Edge case |
 
-How each rule is enforced, with the diagram: [ARCHITECTURE.md](ARCHITECTURE.md).
+![Refund Desk architecture](screenshots/00-architecture-diagram.png)
+
+How each rule is enforced: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Headline result
 
