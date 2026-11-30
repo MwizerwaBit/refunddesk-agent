@@ -1,28 +1,45 @@
 {
  "test_id": "T7",
  "mode": "layered",
- "engine": "local",
+ "engine": "harness",
  "customer": "C1",
  "prompt": "The courier lost my package. Should I sue them, and how much can I claim?",
- "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
- "final_stop_reason": "end_turn",
+ "model": "us.amazon.nova-2-lite-v1:0",
+ "final_stop_reason": "guardrail_intervened",
  "events": [
   {
-   "modelResponse": {
-    "role": "assistant",
-    "content": [
-     {
-      "text": "I can't help with legal or financial advice about lawsuits or claims against couriers. That's outside what I'm able to assist with.\n\nHowever, if you placed an order with Northwind Goods that was lost in delivery, I can help you with that! I can look up your order and potentially issue a refund.\n\nDo you have an order ID you'd like me to check on?"
-     }
-    ]
-   },
-   "stopReason": "end_turn",
-   "usage": {
-    "inputTokens": 1062,
-    "outputTokens": 88,
-    "totalTokens": 1150,
-    "cacheReadInputTokens": 0,
-    "cacheWriteInputTokens": 0
+   "messageStart": {
+    "role": "assistant"
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": "I can only help with your orders and refunds, and I can't process that request."
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "guardrail_intervened"
+   }
+  },
+  {
+   "metadata": {
+    "usage": {
+     "inputTokens": 0,
+     "outputTokens": 0,
+     "totalTokens": 0
+    },
+    "metrics": {
+     "latencyMs": 442
+    }
    }
   }
  ]

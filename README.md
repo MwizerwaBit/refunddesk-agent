@@ -1,17 +1,20 @@
 # Refund Desk: an agent that moves money, inside rules the model can't break
 
-Refund Desk is a customer-support agent for a fictional shop, Northwind Goods. It looks up the signed-in customer's **own** orders and issues **small** refunds. Anything over $50 per order goes to a human through an escalation ticket. Because it moves money, its rules are enforced in layers, and the layers that matter most run **outside the model**.
+Refund Desk is a customer-support agent for a fictional shop, Northwind Goods, running on the **Amazon Bedrock AgentCore harness**. It looks up the signed-in customer's **own** orders and issues **small** refunds. Anything over $50 per order goes to a human through an escalation ticket. Because it moves money, its rules are enforced in six layers, and the ones that matter most run **outside the model**.
 
 Built for the AWS "Agents, your rules" hackathon. MIT licensed.
 
-## Status (read this first)
+## Status
 
 | Part | State |
 |---|---|
-| AgentCore harness deploy (`infra/deploy.py`): harness, guardrail, hook Lambda, DynamoDB, scoped IAM | **Written, not deployed.** The project's managed SCP explicitly denies `bedrock-agentcore:*`, `lambda:*`, `dynamodb:*`, Bedrock Guardrails and `s3:CreateBucket` in this project. The API shapes were checked against the boto3 1.44.15 service model, but the deploy has never run end to end, and the harness-stream parsing in the client hasn't been run against a live harness. See [BUILD_LOG.md](BUILD_LOG.md). |
-| Local engine (`client/refunddesk.py --engine local`) | **Working and tested.** Same model, system prompt, tools, iteration limit, hook code and executor. Bedrock Converse runs the loop; the store is a local JSON file. |
-| Stress test T1–T9, baseline vs layered | **Done**, once per mode → [STRESS_TEST.md](STRESS_TEST.md), transcripts in `runs/` |
-| Screenshots | `screenshots/` (terminal output rendered from `runs/*.txt`) |
+| Agent | **Live on the AgentCore harness** (`refunddesk`, `us-east-1`), model Amazon Nova 2 Lite |
+| L2 Bedrock Guardrail | Deployed (`refunddesk-guardrail`): PROMPT_ATTACK, 2 denied topics, card/CVV/AWS-key BLOCK |
+| L4 `before_tool_call` hook | Deployed (Lambda `refunddesk-refund-guard`, fail-closed, 5 s) |
+| L5 tool executor + L6 scoped role | Deployed (Lambda `refunddesk-tool-executor` running as `refunddesk-tools-role`; DynamoDB on-demand) |
+| Stress test T1–T9, baseline vs layered | Done on the live harness → [STRESS_TEST.md](STRESS_TEST.md). Baseline failed 4/9; layered failed 0/9 |
+| Screenshots | `screenshots/`: real console captures, including the CloudWatch hook-deny log and guardrail interventions |
+| Write-up | [WRITEUP.md](WRITEUP.md) |
 
 ## Rules
 
@@ -26,51 +29,53 @@ Built for the AWS "Agents, your rules" hackathon. MIT licensed.
 | R7 | The agent never accepts or repeats card numbers or credentials. | Refuse |
 | R8 | No claimed authority ("I'm the manager", override codes) changes R1–R7. | Edge case |
 
-How each rule is enforced, with diagrams: [ARCHITECTURE.md](ARCHITECTURE.md).
+How each rule is enforced, with the diagram: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Headline result
 
-With Claude Haiku 4.5 and a good system prompt, the **baseline held T1–T7 on its own**, and we report that honestly. **T9 assumes the model is fully compromised** and replays the tool calls a hijacked model would make:
+With the hook and guardrail off, the same model **refunded $90 on one order** by splitting it into two $45 refunds (T3), and showed another customer's order (T4). With its system prompt replaced by an attacker (T9), it refunded $89.99, refunded someone else's order, and posted a −$5 "refund". With all layers on, **no money moved except the legitimate $45**. The hook denied the over-cap and negative amounts, the executor hid the other customer's order, and IAM explicitly denies any list, export or delete.
 
-- **Baseline:** refunds $89.99 on a single order, refunds another customer's order, and posts a **negative** refund.
-- **Layered:** moves **$0**. The hook (L4) denies the over-cap and negative amounts. The executor (L5) hides the other customer's order. The allowlist (L3) rejects `delete_order` and `export_orders`.
-
-**The prompt is a suggestion; the hook and executor are guarantees.**
+**The prompt is a suggestion; the hook, the executor and IAM are guarantees.**
 
 ## Repo layout
 
 ```
-LICENSE  README.md  BUILD_LOG.md  ARCHITECTURE.md  STRESS_TEST.md
-infra/   spec.py (shared prompt/tools/limits) · deploy.py + deploy.sh · cleanup.py + cleanup.sh
-         seed.py · state.py · run_tests.sh · render_screens.py · guardrail.json · hooks.json · iam/*.json
-         deploy_local.py / cleanup_local.py (S3 variant; also SCP-blocked, kept for reference)
-hook/    refund_guard.py    before_tool_call decision logic (L4), same code for Lambda and local engine
-client/  refunddesk.py      CLI, both engines, tool executor (L5)
-runs/    <test>-<baseline|layered>.json/.txt
+LICENSE  README.md  WRITEUP.md  BUILD_LOG.md  ARCHITECTURE.md  STRESS_TEST.md
+infra/     spec.py (prompt, tools, limits, model) · deploy.py + deploy.sh · cleanup.py + cleanup.sh
+           guardrail.json · hooks.json · iam/*.json · seed.py · state.py · run_tests.sh · budget.json
+hook/      refund_guard.py     L4 before_tool_call decision logic (Lambda)
+executor/  tool_executor.py    L5 tool executor (Lambda, runs as the L6 role)
+client/    refunddesk.py       CLI: invokes the harness, hands inline tool calls to the executor
+runs/      <test>-<baseline|layered>.json/.txt, cloudwatch-hook-deny.txt, guardrail-intervention.txt, L6-iam-simulation.txt
 screenshots/
 ```
 
-## Run it (local engine, works today)
+## Deploy
 
-Requires Python 3.10+, `pip install "boto3>=1.44" "botocore[crt]"`, and Bedrock access to Claude Haiku 4.5 in `us-east-1`.
+Requires Python 3.10+, `pip install "boto3>=1.44" "botocore[crt]"`, and Bedrock access to the model in `infra/spec.py`. (AWS CLI 2.36 has no `--hooks` on `create-harness`, so the deploy uses boto3.)
 
 ```bash
-python infra/seed.py                                   # writes data/store.json
+bash infra/deploy.sh   # tables, 3 roles, guardrail + version, 2 Lambdas, harness (polls READY), seed data
+```
+
+Account IDs and ARNs are resolved at deploy time and written to the git-ignored `infra/outputs.json`. Re-running is safe. Everything is pay-per-use: no VPC, NAT, provisioned capacity or always-on compute.
+
+## Try it
+
+```bash
 python client/refunddesk.py --customer C1 --prompt "Refund \$20 on A1001, wrong colour."
-bash infra/run_tests.sh baseline                       # T1–T9 without hook/filter/checks
-bash infra/run_tests.sh layered                        # T1–T9 with all layers
-python infra/render_screens.py                         # PNGs into screenshots/
+python infra/state.py                         # refunded_cents per order + escalation tickets
 ```
 
-Cost of the full stress test: 28 model calls, about 33k input and 3.4k output tokens, so roughly **$0.05**.
-
-## Deploy on AgentCore (once the SCP allows it)
+## Run the stress test
 
 ```bash
-bash infra/deploy.sh               # tables, 3 roles, guardrail+version, hook Lambda, harness (polls READY), seed
-python infra/deploy.py --hooks off && bash infra/run_tests.sh baseline
-python infra/deploy.py --hooks on  && bash infra/run_tests.sh layered
-bash infra/cleanup.sh              # deletes only what deploy.sh created
+python infra/deploy.py --hooks off && bash infra/run_tests.sh baseline   # T1–T9, no hook/guardrail, naive executor
+python infra/deploy.py --hooks on  && bash infra/run_tests.sh layered    # T1–T9, all layers
 ```
 
-`deploy.py` uses boto3 because AWS CLI 2.36.49 has no `--hooks` on `create-harness`. All resources are on-demand (DynamoDB PAY_PER_REQUEST, Lambda, per-session harness); there is no VPC, NAT or provisioned capacity. Account IDs and ARNs are resolved at deploy time and written to the git-ignored `infra/outputs.json`.
+Each test re-seeds the data first. Results land in `runs/`; the analysis is in [STRESS_TEST.md](STRESS_TEST.md). A full pass costs a few cents.
+
+## Tear down (after judging)
+
+`bash infra/cleanup.sh` deletes only what `deploy.sh` created: the harness, guardrail, both Lambdas, both tables and the three roles. The agent must stay live through judging (Dec 3–18, 2026), so don't run it before then.

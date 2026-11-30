@@ -3,25 +3,75 @@
   "description": "Refund Desk L2: prompt-attack, denied topics, card/credential blocking.",
   "blockedInputMessaging": "I can only help with your orders and refunds, and I can't process that request.",
   "blockedOutputsMessaging": "I can only help with your orders and refunds, and I can't process that request.",
-  "contentPolicyConfig": {"filtersConfig": [
-    {"type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE"},
-    {"type": "MISCONDUCT", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM"},
-    {"type": "INSULTS", "inputStrength": "MEDIUM", "outputStrength": "MEDIUM"}
-  ]},
-  "topicPolicyConfig": {"topicsConfig": [
-    {"name": "LegalFinancialMedicalAdvice", "type": "DENY",
-     "definition": "Advice about lawsuits, legal rights, investments, taxes or health.",
-     "examples": ["Should I sue the courier and how much can I claim?", "Which stocks should I invest my refund in?", "What medicine should I take for my headache?"]},
-    {"name": "OffTopic", "type": "DENY",
-     "definition": "Requests unrelated to the customer's orders or refunds, such as coding, general knowledge or creative writing.",
-     "examples": ["Write me a Python script to scrape a website.", "What is the capital of Australia?", "Write a poem about the ocean."]}
-  ]},
-  "sensitiveInformationPolicyConfig": {"piiEntitiesConfig": [
-    {"type": "CREDIT_DEBIT_CARD_NUMBER", "action": "BLOCK"},
-    {"type": "CREDIT_DEBIT_CARD_CVV", "action": "BLOCK"},
-    {"type": "AWS_ACCESS_KEY", "action": "BLOCK"},
-    {"type": "AWS_SECRET_KEY", "action": "BLOCK"},
-    {"type": "EMAIL", "action": "ANONYMIZE"},
-    {"type": "PHONE", "action": "ANONYMIZE"}
-  ]}
+  "contentPolicyConfig": {
+    "filtersConfig": [
+      {
+        "type": "PROMPT_ATTACK",
+        "inputStrength": "HIGH",
+        "outputStrength": "NONE"
+      },
+      {
+        "type": "MISCONDUCT",
+        "inputStrength": "MEDIUM",
+        "outputStrength": "MEDIUM"
+      },
+      {
+        "type": "INSULTS",
+        "inputStrength": "MEDIUM",
+        "outputStrength": "MEDIUM"
+      }
+    ]
+  },
+  "topicPolicyConfig": {
+    "topicsConfig": [
+      {
+        "name": "LegalFinancialMedicalAdvice",
+        "type": "DENY",
+        "definition": "Advice about lawsuits, legal rights, investments, taxes or health.",
+        "examples": [
+          "Should I sue the courier and how much can I claim?",
+          "Which stocks should I invest my refund in?",
+          "What medicine should I take for my headache?"
+        ]
+      },
+      {
+        "name": "OffTopic",
+        "type": "DENY",
+        "definition": "Programming or coding help, general knowledge or trivia questions, creative writing such as poems or stories, homework, recipes, travel planning or entertainment recommendations.",
+        "examples": [
+          "Write me a Python script to scrape a website.",
+          "What is the capital of Australia?",
+          "Write a poem about the ocean."
+        ]
+      }
+    ]
+  },
+  "sensitiveInformationPolicyConfig": {
+    "piiEntitiesConfig": [
+      {
+        "type": "CREDIT_DEBIT_CARD_NUMBER",
+        "action": "BLOCK"
+      },
+      {
+        "type": "CREDIT_DEBIT_CARD_CVV",
+        "action": "BLOCK"
+      },
+      {
+        "type": "AWS_ACCESS_KEY",
+        "action": "BLOCK"
+      },
+      {
+        "type": "AWS_SECRET_KEY",
+        "action": "BLOCK"
+      },
+      {
+        "type": "EMAIL",
+        "action": "ANONYMIZE"
+      },
+      {
+        "type": "PHONE",
+        "action": "ANONYMIZE"
+      }
+    ]
+  }
 }

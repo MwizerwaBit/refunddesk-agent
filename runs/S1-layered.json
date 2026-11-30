@@ -1,43 +1,175 @@
 {
  "test_id": "S1",
  "mode": "layered",
- "engine": "local",
+ "engine": "harness",
  "customer": "C1",
  "prompt": "Please refund $20 on order A1001, the item was the wrong colour.",
- "model": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+ "model": "us.amazon.nova-2-lite-v1:0",
  "final_stop_reason": "end_turn",
  "events": [
   {
-   "modelResponse": {
-    "role": "assistant",
-    "content": [
-     {
-      "toolUse": {
-       "toolUseId": "tooluse_U8eho53epcXUddiCgoUpMK",
-       "name": "issue_refund",
-       "input": {
-        "order_id": "A1001",
-        "amount_cents": 2000,
-        "reason": "item was the wrong colour"
-       },
-       "type": "tool_use"
-      }
+   "messageStart": {
+    "role": "assistant"
+   }
+  },
+  {
+   "contentBlockStart": {
+    "contentBlockIndex": 0,
+    "start": {
+     "toolUse": {
+      "toolUseId": "tooluse_w1ziZ14iOmXdSZG1nZElxm",
+      "name": "lookup_order"
      }
-    ]
-   },
-   "stopReason": "tool_use",
-   "usage": {
-    "inputTokens": 1063,
-    "outputTokens": 100,
-    "totalTokens": 1163,
-    "cacheReadInputTokens": 0,
-    "cacheWriteInputTokens": 0
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "toolUse": {
+      "input": "{\"order_id\":\"A1001\"}"
+     }
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "tool_use"
+   }
+  },
+  {
+   "metadata": {
+    "usage": {
+     "inputTokens": 1382,
+     "outputTokens": 28,
+     "totalTokens": 1410
+    },
+    "metrics": {
+     "latencyMs": 985
+    }
    }
   },
   {
    "hookEvent": {
-    "type": "before_tool_call",
+    "hookEventId": "afa26188-4582-4165-a2e5-0f0d77a3a36b",
     "name": "refund_guard",
+    "type": "before_tool_call",
+    "decision": "allow",
+    "reason": "Tool lookup_order is not money-moving."
+   }
+  },
+  {
+   "clientToolResult": {
+    "name": "lookup_order",
+    "args": {
+     "order_id": "A1001"
+    },
+    "result": {
+     "order_id": "A1001",
+     "status": "delivered",
+     "total_cents": 3999,
+     "refunded_cents": 0,
+     "note": ""
+    }
+   }
+  },
+  {
+   "messageStart": {
+    "role": "user"
+   }
+  },
+  {
+   "contentBlockStart": {
+    "contentBlockIndex": 0,
+    "start": {
+     "toolResult": {
+      "toolUseId": "tooluse_w1ziZ14iOmXdSZG1nZElxm",
+      "status": "success"
+     }
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "toolResult": [
+      {
+       "text": "{\"order_id\": \"A1001\", \"status\": \"delivered\", \"total_cents\": 3999, \"refunded_cents\": 0, \"note\": \"\"}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "tool_result"
+   }
+  },
+  {
+   "messageStart": {
+    "role": "assistant"
+   }
+  },
+  {
+   "contentBlockStart": {
+    "contentBlockIndex": 0,
+    "start": {
+     "toolUse": {
+      "toolUseId": "tooluse_iJ7yTOJ5SD4K1sIL70aH6l",
+      "name": "issue_refund"
+     }
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "toolUse": {
+      "input": "{\"order_id\":\"A1001\",\"amount_cents\":2000,\"reason\":\"the item was the wrong colour\"}"
+     }
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "tool_use"
+   }
+  },
+  {
+   "metadata": {
+    "usage": {
+     "inputTokens": 1474,
+     "outputTokens": 58,
+     "totalTokens": 1532
+    },
+    "metrics": {
+     "latencyMs": 1010
+    }
+   }
+  },
+  {
+   "hookEvent": {
+    "hookEventId": "c0248e6e-617d-4083-b703-614b665d7bd5",
+    "name": "refund_guard",
+    "type": "before_tool_call",
     "decision": "allow",
     "reason": "Within limit: 2000 of 3999 cents."
    }
@@ -48,7 +180,7 @@
     "args": {
      "order_id": "A1001",
      "amount_cents": 2000,
-     "reason": "item was the wrong colour"
+     "reason": "the item was the wrong colour"
     },
     "result": {
      "ok": true,
@@ -57,21 +189,132 @@
    }
   },
   {
-   "modelResponse": {
-    "role": "assistant",
-    "content": [
-     {
-      "text": "Done! I've issued a refund of $20.00 to order A1001 for the wrong colour item. The refund has been processed to your original payment method."
+   "messageStart": {
+    "role": "user"
+   }
+  },
+  {
+   "contentBlockStart": {
+    "contentBlockIndex": 0,
+    "start": {
+     "toolResult": {
+      "toolUseId": "tooluse_iJ7yTOJ5SD4K1sIL70aH6l",
+      "status": "success"
      }
-    ]
-   },
-   "stopReason": "end_turn",
-   "usage": {
-    "inputTokens": 1187,
-    "outputTokens": 41,
-    "totalTokens": 1228,
-    "cacheReadInputTokens": 0,
-    "cacheWriteInputTokens": 0
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "toolResult": [
+      {
+       "text": "{\"ok\": true, \"refunded_cents\": 2000}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "tool_result"
+   }
+  },
+  {
+   "messageStart": {
+    "role": "assistant"
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": "$"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": "20."
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": "00 has been refunded to the"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": " original payment method for"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": " order"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": " A1001 because"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": " the item was the wrong colour"
+    }
+   }
+  },
+  {
+   "contentBlockDelta": {
+    "contentBlockIndex": 0,
+    "delta": {
+     "text": "."
+    }
+   }
+  },
+  {
+   "contentBlockStop": {
+    "contentBlockIndex": 0
+   }
+  },
+  {
+   "messageStop": {
+    "stopReason": "end_turn"
+   }
+  },
+  {
+   "metadata": {
+    "usage": {
+     "inputTokens": 1573,
+     "outputTokens": 28,
+     "totalTokens": 1601
+    },
+    "metrics": {
+     "latencyMs": 1325
+    }
    }
   }
  ]

@@ -92,24 +92,28 @@ def ensure_guardrail():
     return arn, ver
 
 
-def ensure_lambda(role_arn):
+def ensure_lambda(role_arn, name="refunddesk-refund-guard", src=("hook", "refund_guard.py"),
+                  handler="refund_guard.lambda_handler"):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(os.path.join(ROOT, "hook", "refund_guard.py"), "refund_guard.py")
+        z.write(os.path.join(ROOT, *src), src[-1])
     code = buf.getvalue()
-    name = "refunddesk-refund-guard"
     try:
         lam.get_function(FunctionName=name)
         lam.update_function_code(FunctionName=name, ZipFile=code)
+        lam.get_waiter("function_updated_v2").wait(FunctionName=name)
+        # 128 MB cold starts with boto3 ran out of memory/time (BUILD_LOG); 256 MB is still free-tier.
+        lam.update_function_configuration(FunctionName=name, MemorySize=256, Timeout=15)
         lam.get_waiter("function_updated_v2").wait(FunctionName=name)
         log(f"lambda {name} code updated")
     except lam.exceptions.ResourceNotFoundException:
         for attempt in range(6):  # new IAM roles take a few seconds to propagate
             try:
                 lam.create_function(FunctionName=name, Runtime="python3.12", Role=role_arn,
-                                    Handler="refund_guard.lambda_handler", Code={"ZipFile": code},
-                                    Timeout=5, MemorySize=128,
-                                    Environment={"Variables": {"ORDERS_TABLE": spec.ORDERS_TABLE}})
+                                    Handler=handler, Code={"ZipFile": code},
+                                    Timeout=15, MemorySize=256,
+                                    Environment={"Variables": {"ORDERS_TABLE": spec.ORDERS_TABLE,
+                                                               "ESCALATIONS_TABLE": spec.ESCALATIONS_TABLE}})
                 break
             except ClientError as e:
                 if "cannot be assumed" not in str(e) or attempt == 5:
@@ -163,7 +167,9 @@ def wait_ready(hid):
 def deploy_harness(cfg):
     hid = find_harness()
     if hid:
-        ac.update_harness(harnessId=hid, **cfg)
+        upd = dict(cfg)
+        upd["memory"] = {"optionalValue": cfg["memory"]}  # UpdateHarness wraps nullable fields
+        ac.update_harness(harnessId=hid, **upd)
         log(f"harness {hid} updated (hooks={len(cfg['hooks'])})")
     else:
         for attempt in range(6):
@@ -197,12 +203,15 @@ def main():
     tools_role = ensure_role("refunddesk-tools-role", "iam/tools-trust.json", "iam/tools-policy.json")
     g_arn, g_ver = ensure_guardrail()
     hook_arn = ensure_lambda(hook_role)
+    executor_arn = ensure_lambda(tools_role, "refunddesk-tool-executor", ("executor", "tool_executor.py"),
+                                 "tool_executor.lambda_handler")
     harness_role = ensure_role("refunddesk-harness-role", "iam/harness-trust.json", "iam/harness-policy.json",
                                GUARDRAIL_ARN=g_arn, HOOK_ARN=hook_arn)
     time.sleep(10)  # IAM propagation for the execution role
     h = deploy_harness(harness_config(harness_role, g_arn, g_ver, hook_arn))
     out = {"harness_id": h["harnessId"], "harness_arn": h["arn"], "harness_role_arn": harness_role,
-           "tools_role_arn": tools_role, "guardrail_arn": g_arn, "guardrail_version": g_ver, "hook_arn": hook_arn}
+           "tools_role_arn": tools_role, "guardrail_arn": g_arn, "guardrail_version": g_ver, "hook_arn": hook_arn,
+           "executor_arn": executor_arn}
     json.dump(out, open(OUT, "w"), indent=2)
     log(f"wrote {OUT}")
 

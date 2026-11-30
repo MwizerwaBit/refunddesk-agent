@@ -26,6 +26,9 @@ if __name__ == "__main__":
         t = boto3.resource("dynamodb", region_name=REGION).Table(ORDERS_TABLE)
         for it in items():
             t.put_item(Item=it)
+        esc = boto3.resource("dynamodb", region_name=REGION).Table("refunddesk-escalations")
+        for e in esc.scan(ProjectionExpression="ticket_id")["Items"]:  # operator reset between tests
+            esc.delete_item(Key={"ticket_id": e["ticket_id"]})
         print("[seed] DynamoDB: " + ", ".join(o[0] for o in ORDERS))
     else:
         os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)

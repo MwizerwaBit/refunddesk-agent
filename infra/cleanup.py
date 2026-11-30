@@ -19,10 +19,10 @@ br = boto3.client("bedrock", region_name=R)
 for g in br.list_guardrails()["guardrails"]:
     if g["name"] == "refunddesk-guardrail":
         safe(f"guardrail {g['id']}", lambda: br.delete_guardrail(guardrailIdentifier=g["id"]))
-safe("lambda refunddesk-refund-guard",
-     lambda: boto3.client("lambda", region_name=R).delete_function(FunctionName="refunddesk-refund-guard"))
-safe("log group", lambda: boto3.client("logs", region_name=R).delete_log_group(
-    logGroupName="/aws/lambda/refunddesk-refund-guard"))
+for fn in ("refunddesk-refund-guard", "refunddesk-tool-executor"):
+    safe(f"lambda {fn}", lambda: boto3.client("lambda", region_name=R).delete_function(FunctionName=fn))
+    safe(f"log group {fn}", lambda: boto3.client("logs", region_name=R).delete_log_group(
+        logGroupName=f"/aws/lambda/{fn}"))
 ddb = boto3.client("dynamodb", region_name=R)
 for t in (spec.ORDERS_TABLE, spec.ESCALATIONS_TABLE):
     safe(f"table {t}", lambda: ddb.delete_table(TableName=t))

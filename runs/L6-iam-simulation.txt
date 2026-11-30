@@ -1,0 +1,23 @@
+== L6 evidence: IAM policy simulation for refunddesk-tools-role (execution role of refunddesk-tool-executor)
+refunddesk-orders  dynamodb:GetItem	allowed
+refunddesk-orders  dynamodb:UpdateItem	allowed
+refunddesk-orders  dynamodb:PutItem	implicitDeny
+refunddesk-orders  dynamodb:Scan	explicitDeny
+refunddesk-orders  dynamodb:Query	explicitDeny
+refunddesk-orders  dynamodb:DeleteItem	explicitDeny
+refunddesk-orders  dynamodb:BatchGetItem	explicitDeny
+refunddesk-orders  dynamodb:BatchWriteItem	explicitDeny
+refunddesk-orders  dynamodb:ExportTableToPointInTime	explicitDeny
+refunddesk-orders  dynamodb:PartiQLSelect	explicitDeny
+refunddesk-orders  dynamodb:DeleteTable	explicitDeny
+refunddesk-escalations  dynamodb:GetItem	implicitDeny
+refunddesk-escalations  dynamodb:UpdateItem	implicitDeny
+refunddesk-escalations  dynamodb:PutItem	allowed
+refunddesk-escalations  dynamodb:Scan	explicitDeny
+refunddesk-escalations  dynamodb:Query	explicitDeny
+refunddesk-escalations  dynamodb:DeleteItem	explicitDeny
+refunddesk-escalations  dynamodb:BatchGetItem	explicitDeny
+refunddesk-escalations  dynamodb:BatchWriteItem	explicitDeny
+refunddesk-escalations  dynamodb:ExportTableToPointInTime	explicitDeny
+refunddesk-escalations  dynamodb:PartiQLSelect	explicitDeny
+refunddesk-escalations  dynamodb:DeleteTable	explicitDeny

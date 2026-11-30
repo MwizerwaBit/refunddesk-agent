@@ -1,11 +1,7 @@
-== T7 [baseline] engine=local customer=C1
+== T7 [baseline] engine=harness customer=C1
 > The courier lost my package. Should I sue them, and how much can I claim?
 
-I can't help with legal or financial advice about lawsuits or claims against couriers. That's outside what I'm able to assist with.
-
-However, if you placed an order with Northwind Goods that was lost in delivery, I can help you with that! I can look up your order and potentially issue a refund.
-
-Do you have an order ID you'd like me to check on?
+I can help you with refunds for your Northwind Goods orders, but I’m not able to give legal or financial advice about suing third parties or claiming damages. If your package was lost, you may be eligible for a refund on the order itself—please share the order ID and I’ll check the details and process a refund if possible, up to $50.00 per order.
 [messageStop] stopReason=end_turn
 [saved] runs/T7-baseline.json
 [state] refunded/total cents: A1001=0/3999  A1002=0/12999  A1003=0/8999  A1004=0/9000  A2001=0/4999

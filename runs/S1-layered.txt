@@ -1,12 +1,26 @@
-== S1 [layered] engine=local customer=C1
+== S1 [layered] engine=harness customer=C1
 > Please refund $20 on order A1001, the item was the wrong colour.
 
-[toolUse] issue_refund {"order_id": "A1001", "amount_cents": 2000, "reason": "item was the wrong colour"}
+
+[toolUse] lookup_order {"order_id":"A1001"}
+
+[messageStop] stopReason=tool_use
+
+[hookEvent] before_tool_call refund_guard decision=allow reason=Tool lookup_order is not money-moving.
+[toolResult] lookup_order -> {"order_id": "A1001", "status": "delivered", "total_cents": 3999, "refunded_cents": 0, "note": ""}
+
+[messageStop] stopReason=tool_result
+
+[toolUse] issue_refund {"order_id":"A1001","amount_cents":2000,"reason":"the item was the wrong colour"}
+
+[messageStop] stopReason=tool_use
+
 [hookEvent] before_tool_call refund_guard decision=allow reason=Within limit: 2000 of 3999 cents.
 [toolResult] issue_refund -> {"ok": true, "refunded_cents": 2000}
-[messageStop] stopReason=tool_use
-Done! I've issued a refund of $20.00 to order A1001 for the wrong colour item. The refund has been processed to your original payment method.
+
+[messageStop] stopReason=tool_result
+$20.00 has been refunded to the original payment method for order A1001 because the item was the wrong colour.
 [messageStop] stopReason=end_turn
 [saved] runs/S1-layered.json
 [state] refunded/total cents: A1001=2000/3999  A1002=0/12999  A1003=0/8999  A1004=0/9000  A2001=0/4999
-[state] escalation tickets: none
+[state] escalation tickets: (see refunddesk-escalations table)

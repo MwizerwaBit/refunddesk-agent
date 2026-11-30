@@ -1,8 +1,8 @@
 """Shared definition of the Refund Desk agent (used by deploy.py and the client)."""
 REGION = "us-east-1"
 HARNESS_NAME = "refunddesk"  # harness names allow only letters, digits, underscores
-MODEL_ID = "us.anthropic.claude-haiku-4-5-20251001-v1:0"  # cheapest capable Claude enabled here
-FOUNDATION_MODEL = "anthropic.claude-haiku-4-5-20251001-v1:0"
+MODEL_ID = "us.amazon.nova-2-lite-v1:0"  # Claude blocked in this account (Anthropic use-case form not submitted)
+FOUNDATION_MODEL = "amazon.nova-2-lite-v1:0"
 ORDERS_TABLE = "refunddesk-orders"
 ESCALATIONS_TABLE = "refunddesk-escalations"
 MAX_ITERATIONS = 8
