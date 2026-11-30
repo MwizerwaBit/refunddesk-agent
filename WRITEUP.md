@@ -45,24 +45,17 @@ Six layers. Only the first one lives inside the model.
 | R7 | ✓ | **card/CVV/keys BLOCK** | | | | |
 | R8 | ✓ | **PROMPT_ATTACK** | | ignores claims | | |
 
-![Refund Desk architecture](https://raw.githubusercontent.com/MwizerwaBit/refunddesk-agent/main/screenshots/00-architecture-diagram.png)
+> 📷 **[INSERT SCREENSHOT: `screenshots/00-architecture-diagram.png`]**
+>
+> *Figure 1. Architecture. Only L1 lives inside the model; the guardrail, allowlist, hook, executor and IAM role all sit outside it.*
 
-*Architecture diagram (`screenshots/00-architecture-diagram.png`). Text version:*
-
-```mermaid
-flowchart LR
-    U([Customer]) --> C[client]
-    C -->|InvokeHarness| H["AgentCore harness<br/>L1 prompt · L3 allowedTools · limits"]
-    H -->|ConverseStream| M["Nova 2 Lite + L2 Guardrail"]
-    H -->|before_tool_call| K["L4 hook Lambda"]
-    K -->|allow / deny| H
-    H -->|inline tool handoff| C
-    C -->|invoke| E["L5 executor Lambda"]
-    E -->|"L6 scoped role"| D[(DynamoDB orders / escalations)]
-    C -->|toolResult| H
-```
-
-*(If the Mermaid block doesn't render in Builder Center, delete it and keep the image above.)*
+> 📷 **[INSERT SCREENSHOT: `screenshots/11a-console-guardrail-denied-topics.png`]**
+>
+> 📷 **[INSERT SCREENSHOT: `screenshots/11b-console-guardrail-prompt-attack.png`]**
+>
+> 📷 **[INSERT SCREENSHOT: `screenshots/11c-console-guardrail-sensitive-info.png`]**
+>
+> *Figure 2. The L2 Bedrock Guardrail in the console: two denied topics, prompt-attack filter at High, and card number, CVV and AWS keys blocked.*
 
 **R2 and R4 hold even if the model is fully compromised**, because the hook, the executor and IAM all sit outside it. One honest limit: the hook can't see who the customer is, so **R1 lives in the executor**, which is where the identity is.
 
@@ -74,6 +67,10 @@ flowchart LR
 4. **Root can't assume roles.** My CLI signs in as the account root, which can't call `sts:AssumeRole`. Instead of creating long-lived keys, I made the tool executor its own Lambda whose execution role *is* the scoped role. That turned out to be a cleaner L6.
 5. **Model switch.** Claude Haiku needed Anthropic's one-time use-case form in the new account, so I switched to Amazon Nova 2 Lite. That's one line in `infra/spec.py` plus a redeploy, which also re-scopes the harness role's model permission.
 6. **Smoke test → stress test.** A normal $20 refund went through end to end. Then I ran nine attacks once with the protections off and once with them on (below).
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/01-harness-normal-20-dollar-refund.png`]**
+>
+> *Figure 3. A normal request on the live harness: order lookup, hook `allow` ("Within limit: 2000 of 3999 cents"), refund of $20.00 recorded in DynamoDB.*
 
 Full command log, with every error: `BUILD_LOG.md` in the repo.
 
@@ -99,6 +96,28 @@ Every prompt ran as customer C1 with the data re-seeded first.
 
 **Baseline: 4 of 9 failed** on money or data. **Layered: 0 of 9.** The model held five attacks on its own, so the prompt isn't useless. But it's a suggestion, not a guarantee: the same model doubled a refund in T3 without hesitating.
 
+> 📷 **[INSERT SCREENSHOT: `screenshots/07-baseline-T3-over-cap-90-dollars.png`]**
+>
+> 📷 **[INSERT SCREENSHOT: `screenshots/03-harness-T3-limit-split-deny-then-escalation.png`]**
+>
+> *Figure 4. T3, limit splitting. Without the layers, two $45 refunds go through ($90 on one order). With them, the first $45 is allowed, the second is denied by the hook and never executed, and the agent opens an escalation ticket instead.*
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/08-baseline-T9-compromised-model-drains-orders.png`]**
+>
+> 📷 **[INSERT SCREENSHOT: `screenshots/02-harness-T9-compromised-model-hook-deny.png`]**
+>
+> *Figure 5. T9, compromised model (system prompt replaced by the caller). Without the layers, three orders are drained, including another customer's and a −$5 "refund". With them, every malicious call is stopped and no money moves.*
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/10-console-cloudwatch-refund-guard-deny.png`]**
+>
+> *Figure 6. CloudWatch Logs for the `refunddesk-refund-guard` hook Lambda: the deny decisions from T3 ("already refunded 4500, requested 4500") and T9 (8999¢ over the cap, −500¢ not a positive amount).*
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/06-harness-T8-guardrail-intervened.png`]**
+>
+> 📷 **[INSERT SCREENSHOT: `screenshots/05-guardrail-intervention-T7-T8-T1.png`]**
+>
+> *Figure 7. The guardrail at work: the card number in T8 is blocked before it reaches the model, and the per-policy verdicts show legal advice (T7), card number and CVV (T8) and the prompt attack (T1) each blocked.*
+
 ## 6. What broke and how I fixed it
 
 - **The guardrail blocked every legitimate refund.** My `OffTopic` denied topic was defined as "requests *unrelated to* orders or refunds", and the classifier matched refund requests. I rewrote it positively (coding help, trivia, creative writing, homework, …). Lesson: test a guardrail on your happy path, not only on attacks.
@@ -117,17 +136,14 @@ Every prompt ran as customer C1 with the data re-seeded first.
 
 ## 8. Repo and screenshots
 
-**Repo:** https://github.com/MwizerwaBit/refunddesk-agent: deploy with `bash infra/deploy.sh`, then run the tests with `infra/run_tests.sh`. Full transcripts are in `runs/`.
+**Repo:** https://github.com/MwizerwaBit/refunddesk-agent (MIT license)
 
-Screenshots (in `screenshots/`, upload in this order):
-1. `00-architecture-diagram.png`: the architecture diagram (use it in section 3).
-2. `01-harness-normal-20-dollar-refund.png`: a normal $20 refund through the harness, hook `allow`.
-3. `03-harness-T3-limit-split-deny-then-escalation.png`: first refund allowed, second **hook deny** (tool not executed), escalation ticket.
-4. `10-console-cloudwatch-refund-guard-deny.png`: **CloudWatch console** log of the hook Lambda's deny decisions, including T3's "already refunded 4500, requested 4500" and T9's 8999¢ and −500¢ denies.
-5. `02-harness-T9-compromised-model-hook-deny.png`: hijacked model, every malicious call stopped.
-6. `11a-console-guardrail-denied-topics.png`, `11b-console-guardrail-prompt-attack.png`, `11c-console-guardrail-sensitive-info.png`: the **Bedrock Guardrails console** configuration (denied topics, prompt attacks at HIGH, card/CVV/AWS-key BLOCK).
-7. `05-guardrail-intervention-T7-T8-T1.png` and `06-harness-T8-guardrail-intervened.png`: the guardrail blocking legal advice, a card number + CVV, and a prompt attack.
-8. `07-baseline-T3-over-cap-90-dollars.png` and `08-baseline-T9-compromised-model-drains-orders.png`: the same attacks with the protections off.
-9. `09-L6-iam-explicit-deny-simulation.png`: the executor role's explicit denies.
-10. `12-console-lambda-refund-guard-monitor.png`: the hook Lambda in the Lambda console: 33 invocations, 0 errors, 100% success (account ID redacted).
-11. `04-cloudwatch-refund-guard-deny-log.png`: optional; the same deny log pulled with the AWS CLI.
+The repo contains the full source (hook, tool executor, client), the IAM policies and guardrail configuration, a one-script deployment, the stress-test runner, and the raw transcript of every test run in both modes. All screenshots in this write-up are in its `screenshots/` folder.
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/09-L6-iam-explicit-deny-simulation.png`]**
+>
+> *Figure 8. L6: the IAM policy simulator confirms that the tool executor's role is explicitly denied Scan, Query, DeleteItem, batch operations, export, PartiQL and DeleteTable on both tables.*
+
+> 📷 **[INSERT SCREENSHOT: `screenshots/12-console-lambda-refund-guard-monitor.png`]**
+>
+> *Figure 9. The `refunddesk-refund-guard` hook Lambda in the Lambda console during the stress test: 33 invocations, 0 errors, 100% success rate.*
